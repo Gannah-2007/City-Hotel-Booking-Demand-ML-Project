@@ -1,0 +1,13 @@
+numpy
+pandas
+scikit-learn>=1.4
+xgboost
+optuna
+matplotlib
+seaborn
+scipy
+joblib
+pyyaml
+streamlit
+shap
+pytest
