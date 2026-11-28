@@ -1,0 +1,4 @@
+a,b,cramers_v
+MarketSegment,DistributionChannel,0.746
+MarketSegment,Agent,0.617
+DistributionChannel,Agent,0.526

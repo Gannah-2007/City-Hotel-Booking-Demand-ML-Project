@@ -1,0 +1,11 @@
+,cramers_v_with_IsCanceled
+Agent,0.242
+DepositType,0.198
+MarketSegment,0.186
+Country,0.177
+DistributionChannel,0.128
+CustomerType,0.109
+ReservedRoomType,0.064
+ArrivalMonth,0.064
+Meal,0.053
+ArrivalDOW,0.041

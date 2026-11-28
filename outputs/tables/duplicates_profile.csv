@@ -1,0 +1,10 @@
+,duplicate copy,unique booking
+rows,22011.0,42108.0
+share_of_rows_%,34.3,65.7
+cancel_rate,0.661,0.287
+mean_ADR,89.0,104.4
+median_LeadTime,134.0,43.0
+mean_LeadTime,169.9,67.9
+mean_TotalNights,2.6,3.13
+share_NonRefund_deposit_%,46.6,1.6
+share_repeated_guest_%,1.5,3.3

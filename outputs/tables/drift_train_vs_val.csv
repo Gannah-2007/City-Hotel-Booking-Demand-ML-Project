@@ -1,0 +1,27 @@
+feature,kind,psi_seasonal,psi_all_train,ks_stat,ks_p,verdict
+Agent,categorical,0.4567,0.3467,,,major shift
+ADR,numeric,0.2061,0.0471,0.1994,0.0,moderate shift
+Country,categorical,0.1459,0.1085,,,moderate shift
+CustomerType,categorical,0.1357,0.2267,,,moderate shift
+LeadTime,numeric,0.1349,0.0218,0.1204,0.0,moderate shift
+MarketSegment,categorical,0.0765,0.0615,,,stable
+ReservedRoomType,categorical,0.0573,0.0339,,,stable
+Meal,categorical,0.032,0.0382,,,stable
+TotalNights,numeric,0.0282,0.0211,0.0708,0.0,stable
+ArrivalMonth,categorical,0.024,6.5223,,,stable
+StaysInWeekNights,numeric,0.0204,0.0151,0.0593,0.0,stable
+TotalGuests,numeric,0.0184,0.0053,0.0418,0.0,stable
+Adults,numeric,0.0183,0.0054,0.0433,0.0,stable
+PreviousCancellationsAdj,numeric,0.018,0.0049,0.0056,0.9996,stable
+WeekendNightRatio,numeric,0.0174,0.0129,0.0476,0.0,stable
+ArrivalDOW,categorical,0.0155,0.0039,,,stable
+DistributionChannel,categorical,0.0143,0.0132,,,stable
+StaysInWeekendNights,numeric,0.0117,0.0045,0.0476,0.0,stable
+HasAgent,numeric,0.0044,0.0019,0.0208,0.0617,stable
+HasCompany,numeric,0.0031,0.0016,0.0126,0.543,stable
+Children,numeric,0.0018,0.0003,0.0097,0.8367,stable
+IsRepeatedGuest,numeric,0.0014,0.0,0.0067,0.9932,stable
+DepositType,categorical,0.0012,0.0005,,,stable
+Babies,numeric,0.0002,0.0002,0.001,1.0,stable
+DaysInWaitingList,numeric,0.0,0.0,0.0173,0.178,stable
+PreviousBookingsNotCanceled,numeric,0.0,0.0,0.008,0.959,stable

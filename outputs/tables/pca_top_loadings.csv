@@ -1,0 +1,9 @@
+PC1,PC2,PC3
+oth__HasCompany (0.366),skew__StaysInWeekendNights (0.554),oth__WeekendNightRatio (0.397)
+oth__HasAgent (0.348),skew__TotalNights (0.452),skew__TotalGuests (0.389)
+oth__IsRepeatedGuest (0.342),oth__WeekendNightRatio (0.382),skew__Children (0.304)
+skew__PreviousBookingsNotCanceled (0.337),wins__ADR (0.287),skew__StaysInWeekendNights (0.302)
+skew__TotalGuests (0.309),skew__TotalGuests (0.238),wins__ADR (0.3)
+oth__Adults (0.285),skew__Children (0.221),oth__Adults (0.27)
+skew__TotalNights (0.241),skew__LeadTime (0.207),skew__StaysInWeekNights (0.251)
+skew__LeadTime (0.229),skew__StaysInWeekNights (0.172),skew__PreviousBookingsNotCanceled (0.237)
