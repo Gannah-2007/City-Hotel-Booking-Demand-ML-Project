@@ -1,0 +1,11 @@
+period,model,bookings,mean_ADR,MAE,RMSE,R2,baseline_MAE (same month in train),MAE_skill_vs_baseline
+ALL validation,linear_regression,8707,105.646,14.202,19.667,0.723,25.082,0.434
+ALL validation,hist_gradient_boosting,8707,105.646,14.952,20.885,0.688,25.082,0.404
+2017-01,linear_regression,1681,91.747,13.418,17.533,0.581,21.53,0.377
+2017-01,hist_gradient_boosting,1681,91.747,10.199,13.911,0.736,21.53,0.526
+2017-02,linear_regression,1912,95.987,12.972,17.268,0.71,22.234,0.417
+2017-02,hist_gradient_boosting,1912,95.987,10.73,14.679,0.791,22.234,0.517
+2017-03,linear_regression,2459,96.618,16.994,22.024,0.501,20.925,0.188
+2017-03,hist_gradient_boosting,2459,96.618,11.412,17.896,0.671,20.925,0.455
+2017-04,linear_regression,2655,129.763,13.0,20.244,0.749,33.23,0.609
+2017-04,hist_gradient_boosting,2655,129.763,24.279,29.259,0.476,33.23,0.269

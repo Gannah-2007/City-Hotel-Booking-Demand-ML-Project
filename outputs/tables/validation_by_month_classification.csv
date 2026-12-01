@@ -1,0 +1,11 @@
+period,model,bookings,cancel_rate,AUC,AUC_LeadTime_only,Recall@0.5,Brier,baseline_Brier (month rate in train),Brier_skill_vs_baseline
+ALL validation,logistic_regression,8726,0.328,0.798,0.66,0.403,0.169,0.225,0.249
+ALL validation,hist_gradient_boosting,8726,0.328,0.823,0.66,0.476,0.157,0.225,0.3
+2017-01,logistic_regression,1685,0.326,0.824,0.723,0.443,0.158,0.234,0.323
+2017-01,hist_gradient_boosting,1685,0.326,0.851,0.723,0.546,0.145,0.234,0.379
+2017-02,logistic_regression,1921,0.31,0.797,0.7,0.31,0.167,0.221,0.243
+2017-02,hist_gradient_boosting,1921,0.31,0.828,0.7,0.366,0.155,0.221,0.299
+2017-03,logistic_regression,2460,0.291,0.781,0.629,0.378,0.167,0.207,0.195
+2017-03,hist_gradient_boosting,2460,0.291,0.808,0.629,0.435,0.155,0.207,0.249
+2017-04,logistic_regression,2660,0.376,0.793,0.623,0.454,0.178,0.239,0.252
+2017-04,hist_gradient_boosting,2660,0.376,0.812,0.623,0.534,0.169,0.239,0.293
