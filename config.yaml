@@ -1,12 +1,160 @@
-seed: 42
-data:
-  url: https://raw.githubusercontent.com/afaq-ahmad/Hotel-booking-demand-Case-Study/master/H2.csv
-  path: data/H2.csv
-  expected_rows: 79330
-  expected_cols: 31
-split:
-  test_size: 0.2
-  cv_folds: 5
+# ---------------------------------------------------------------------------
+# CSE382 City Hotel (H2) - single source of truth for every experiment setting.
+# Original source labels (Section 4 of the spec) are used everywhere; derived
+# columns are listed explicitly under `derived_features`.
+# ---------------------------------------------------------------------------
+project:
+  seed: 42
+
 paths:
+  raw_data: data/H2.csv
   artifacts: artifacts
   outputs: outputs
+
+data:
+  expected_rows: 79330
+  expected_columns: 31
+  drop_exact_duplicates: true      # no booking id exists; see report section 3.3 for the justification
+  drop_zero_guest_rows: true       # Adults + Children + Babies == 0
+  drop_zero_night_rows: true       # StaysInWeekendNights + StaysInWeekNights == 0: 94% are 'Check-Out' (impossible with 0 nights), all have ADR = 0 -> administrative records that i don't want the model to focus on neither at any task specially clustering that adr= 0 and nights = 0 will make a small cluster that is not important
+  max_adr: 1000                    # one entry of 5400 (next largest 510) is treated as an entry error
+
+split:
+  strategy: temporal               # chronological by ArrivalDate (data is a time series, cancellation rate drifts)
+  # what happens: it trains on past and validate on the future, so when it trains on data on the same year(say 2016)
+  #it is the same across all samples so it will not affect and it will prevent the leakage that happens by random split
+  #that is knows the patter that the sample follows by the year of the reservation(this reservation is done in 2017 so the adr is ... on average)
+  #and the cross validation helps by updating the years it trains on so at first it trains on the first year and tests on the 2ns, then in the
+  #2nd fold, it trains on year 1 and year 2 and validates on year 3  which helps on preventing sticking to a pattern of some season(summer reservations)
+  #so it includes more variety in seasons to it validates better
+  val_start: "2017-01-01"          # train: arrival < val_start
+  test_start: "2017-05-01"         # val: [val_start, test_start); test: >= test_start
+  cv_folds: 4                      # expanding-window TimeSeriesSplit inside the training set
+  test_locked: true                # Milestone 1: the final test set must stay untouched
+
+preprocessing:
+  min_category_frequency: 30       # One-hot encoding turns each category into its own 0/1 column. Country alone has 166 levels, and many of them have a handful of bookings. This setting says: if a category appears in fewer than 30 training rows, merge it into one shared column called "infrequent".
+  winsor_upper: 0.999              # clip limit learned on training rows only (linear/distance models),#Capping (winsorizing) means any value above a limit is replaced by the limit. The row is kept, and only its extreme value is shrunk.(done before logging)
+  winsorize_only:                  # clipped (but NOT log-transformed) for scaled models: heavy tail, symmetric-ish body,This only affects ADR when it is a feature (classification, clustering). In regression it is the target and is never clipped.
+    - ADR
+  high_cardinality:
+    cv: 5                          # means the encoder is computed in 5 internal folds. For each row, its encoding comes from the other folds, so a row's own label never feeds its own encoding. That is what prevents leakage.
+                                   # Available but OFF by default. WHICH columns are target-encoded is decided per task from the ablation study (python main.py ablate -> outputs/tables/preprocessing_ablation_*.csv).
+                                   # Clustering never target-encodes,because it would feed a supervised label into an unsupervised method.
+
+  skewed_for_log1p:                # log1p(x) means log(1 + x). It squeezes a long right tail so a few very large values stop dominating. The +1 lets zeros work (log(0) is undefined)
+    - LeadTime
+    - StaysInWeekendNights
+    - StaysInWeekNights
+    - Children
+    - Babies
+    - PreviousCancellationsAdj
+    - PreviousBookingsNotCanceled
+    - DaysInWaitingList
+    - TotalNights
+    - TotalGuests
+    # ADR is deliberately absent: after removing the 5400 entry its skew is 0.7 and log1p makes it worse
+    # The listed columns are counts with many zeros and a few big values (lead time, nights, guests, previous bookings).
+    # This list of features comes from the EDA skew table
+
+tasks:
+  classification:
+    target: IsCanceled
+    prediction_point: "at the moment the booking is created (before any amendment, cancellation, check-in or payment outcome)"
+    numeric: [LeadTime, StaysInWeekendNights, StaysInWeekNights, Adults, Children, Babies, IsRepeatedGuest,
+              PreviousCancellationsAdj, PreviousBookingsNotCanceled,
+              DaysInWaitingList, ADR,   #Their timing is arguable, which is why the strict variant drops them.
+              TotalNights, TotalGuests, #(derived)
+      HasCompany, HasAgent, WeekendNightRatio] #all built row by row in builders.py, nothing learned from data.
+    categorical: [Meal, Country, MarketSegment, DistributionChannel, ReservedRoomType, DepositType,
+                  CustomerType, Agent, ArrivalMonth, ArrivalDOW]
+    #ReservedRoomType is used but AssignedRoomType is not: the assigned room is decided at check-in.
+    target_encode: []               # ablation: target-encoding Country/Agent LOWERED validation AUC (tree 0.8232 -> 0.8183, linear 0.7976 -> 0.7795) -> pooled one-hot kept
+  #the high cardinality features are one hot encoded(put 1 in the column that exists) but Any level with fewer than 30 training rows (min_category_frequency) goes into a single Country_infrequent column
+
+  regression:
+    target: ADR
+    prediction_point: "at the moment the booking is quoted/created: the price must be predictable from what the customer asks for"
+    drop_non_complementary_zero_adr: true   # ADR == 0 outside the Complementary segment = missing price, not a real label
+    numeric: [LeadTime, StaysInWeekendNights, StaysInWeekNights, Adults, Children, Babies, IsRepeatedGuest,
+              PreviousCancellationsAdj, PreviousBookingsNotCanceled, DaysInWaitingList, TotalNights,
+              TotalGuests, HasCompany]
+    # ArrivalWeekOfYear dropped: ablation raised CV R2 (tree 0.423 -> 0.453, linear 0.334 -> 0.400).
+    # ArrivalDateYear tested and removed: the linear gain came from April alone (python main.py seasonal).
+    categorical: [Meal, Country, MarketSegment, DistributionChannel, ReservedRoomType, DepositType,
+                  CustomerType, Agent, ArrivalMonth, ArrivalDOW]
+
+    target_encode: []               # ablation: helps trees, hurts the linear model (val R2 0.664 -> 0.656) -> not adopted
+
+  clustering:
+    target: null                    # genuinely unsupervised: no outcome is supplied
+    analysis_point: "booking time: segments are described by what is known when the booking is made"
+    numeric: [LeadTime, TotalNights, TotalGuests, ADR, PreviousCancellationsAdj, PreviousBookingsNotCanceled,
+              IsRepeatedGuest, HasKids]
+    categorical: [MarketSegment, CustomerType]
+    baseline_k: 8                   # scikit-learn default, deliberately not tuned in Milestone 1
+    k_sweep: [2, 3, 4, 5, 6, 7, 8, 9, 10]
+    silhouette_sample: 10000
+
+derived_features:                   # reproducible, row-wise, computed in src/features/builders.py
+  TotalNights: [StaysInWeekendNights, StaysInWeekNights]
+  TotalGuests: [Adults, Children, Babies]
+  HasKids: [Children, Babies]
+  PreviousCancellationsAdj: [PreviousCancellations, IsRepeatedGuest]
+  HasCompany: [Company]
+  ArrivalMonth: [ArrivalDateYear, ArrivalDateMonth, ArrivalDateDayOfMonth]
+  ArrivalDOW: [ArrivalDateYear, ArrivalDateMonth, ArrivalDateDayOfMonth]
+  ArrivalWeekOfYear: [ArrivalDateYear, ArrivalDateMonth, ArrivalDateDayOfMonth]
+  HasAgent: [Agent]
+  WeekendNightRatio: [StaysInWeekendNights, StaysInWeekNights]
+  MonthSin: [ArrivalDateYear, ArrivalDateMonth, ArrivalDateDayOfMonth]       # cyclical month (Dec next to Jan), from the REAL date
+  MonthCos: [ArrivalDateYear, ArrivalDateMonth, ArrivalDateDayOfMonth]
+  WeekSin: [ArrivalDateYear, ArrivalDateMonth, ArrivalDateDayOfMonth]        # cyclical ISO week of the REAL date (not ArrivalDateWeekNumber)
+  WeekCos: [ArrivalDateYear, ArrivalDateMonth, ArrivalDateDayOfMonth]
+
+# Feature-set variants for ablation / sensitivity runs (default = the lists above). `strict` drops the borderline features;
+# `borderline` adds the one column that is arguably known only after booking. Never used for the final model unless
+# the audit justifies it; the guard in src/features/builders.py still refuses direct / indirect leakers in every variant.
+#only used to view the effect of leakage on the tests without changing everytime in the list of the features used in tasks:
+feature_variants:
+  classification:
+    strict: {drop: [DaysInWaitingList, ADR]}
+    borderline: {add_numeric: [TotalOfSpecialRequests]}
+    extended: {drop: [ArrivalMonth], add_numeric: [MonthSin, MonthCos, WeekSin, WeekCos]}   # cyclical date: neutral in the ablation
+  regression:
+    strict: {drop: [DaysInWaitingList]}
+    borderline: {add_numeric: [TotalOfSpecialRequests]}
+    extended: {drop: [ArrivalMonth], add_numeric: [HasAgent, WeekendNightRatio, MonthSin, MonthCos, WeekSin, WeekCos]}
+
+# Every source column must be either used (directly or via derived_features) or appear here with a reason.
+leakage_register:
+  - {column: ReservationStatus, risk: direct, classification: exclude, regression: exclude, clustering: exclude,
+     reason: "Final status (Check-Out / Canceled / No-Show) is a deterministic function of IsCanceled and only exists after the outcome."}
+  - {column: ReservationStatusDate, risk: direct, classification: exclude, regression: exclude, clustering: exclude,
+     reason: "Date of the last status change: the cancellation date for cancelled bookings, the departure date otherwise. It encodes the outcome and the future."}
+  - {column: IsCanceled, risk: direct, classification: target, regression: exclude, clustering: exclude,
+     reason: "An eventual outcome. Unknown at booking time, so it cannot predict ADR and cannot define clusters."}
+  - {column: AssignedRoomType, risk: indirect, classification: exclude, regression: exclude, clustering: exclude,
+     reason: "Assigned at check-in: cancelled bookings keep the reserved room while room changes happen almost only for stays (1.3% of cancelled vs 14.7% of stays; cancellation rate 45% when rooms match, 6% when they differ). For ADR it also reflects upgrades decided after booking."}
+  - {column: RequiredCarParkingSpaces, risk: indirect, classification: exclude, regression: exclude, clustering: exclude,
+     reason: "Zero for every cancelled booking: a post-stay variable."}
+  - {column: BookingChanges, risk: temporal, classification: exclude, regression: exclude, clustering: exclude,
+     reason: "Amendments accumulate between booking and check-in/cancellation, so the final count is not known at the prediction point; amendments also change the final ADR."}
+  - {column: TotalOfSpecialRequests, risk: temporal, classification: exclude, regression: exclude, clustering: exclude,
+     reason: "Requests accumulate after booking and are far fewer for cancelled bookings."}
+  - {column: PreviousCancellations, risk: indirect, classification: replaced, regression: replaced, clustering: replaced,
+     reason: "Contaminated by the outcome: for guests flagged as not repeated (logically impossible to have a history) it equals >0 and the booking is cancelled 99.9% of the time (686 train rows, none in validation, concentrated in 2015). Replaced by PreviousCancellationsAdj, which keeps the history of repeated guests only."}
+  - {column: ArrivalDateWeekNumber, risk: quality, classification: exclude, regression: exclude, clustering: exclude,
+     reason: "Disagrees with the ISO week of the arrival date in about half the rows; month, weekday and ISO week are derived from the date instead."}
+  - {column: Company, risk: quality, classification: replaced, regression: replaced, clustering: exclude,
+     reason: "95% missing identifier; replaced by the HasCompany flag."}
+  - {column: ADR, risk: monitored, classification: use, regression: target, clustering: use,
+     reason: "ADR is derived from total lodging revenue / nights, so it can include later amendments. Accepted as a booking-time price signal for classification/clustering and monitored by the audit experiments."}
+  - {column: DaysInWaitingList, risk: monitored, classification: use, regression: use, clustering: exclude,
+     reason: "Known when the booking is confirmed (still before the stay). Borderline: kept, re-examined in the audit."}
+  - {column: DepositType, risk: monitored, classification: use, regression: use, clustering: exclude,
+     reason: "A booking-time term, so valid for prediction. Excluded from clustering because 'Non Refund' is a near-proxy for cancellation and would make the segments depend on the outcome."}
+  - {column: Country, risk: none, classification: use, regression: use, clustering: exclude,
+     reason: "High cardinality (166 levels); would dominate a distance-based clustering."}
+  - {column: Agent, risk: none, classification: use, regression: use, clustering: exclude,
+     reason: "High cardinality identifier (224 levels); not meaningful in a distance metric."}
