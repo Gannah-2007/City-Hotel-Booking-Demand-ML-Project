@@ -1,10 +1,13 @@
-"""CSE382 City Hotel (H2) project - command line interface (Milestone 1 commands).
+"""CSE382 City Hotel (H2) project - command line interface.
 
   python main.py verify                              # load H2.csv and verify the schema
   python main.py analyze                             # data understanding + EDA tables and figures
   python main.py audit [--quick]                     # automated leakage audit (all three tasks)
   python main.py train --task regression --model all
   python main.py train --task classification --model hist_gradient_boosting
+  python main.py dimred --task all [--include-svm] [--quick]   # PCA / LDA experiments (with vs without, choice of k)
+  python main.py tune --task classification --model svm   # tune a model (add --quick for a 10-second smoke test)
+  python main.py tune --task regression --model svm --compare   # GridSearchCV vs RandomizedSearchCV vs Optuna, equal budget
   python main.py cluster --algorithm kmeans
   python main.py seasonal                            # per-month validation scores + seasonal baselines (season-robustness check)
   python main.py ablate                              # preprocessing / feature-engineering ablation (justifies the defaults)
@@ -60,6 +63,27 @@ def cmd_train(ctx, cfg, args):
     print(res[cols].round(3).to_string(index=False))
 
 
+def cmd_tune(ctx, cfg, args):
+    if args.compare:
+        if args.model != "svm":
+            sys.exit("--compare is implemented for the svm model only")
+        from src.tuning.optimizer_comparison import compare_svm_optimisers
+        compare_svm_optimisers(args.task, ctx, cfg, quick=args.quick, full=args.full)
+        return
+    from src.tuning.svm_tuning import tune_svm
+    tuners = {"svm": tune_svm}          # teammates register theirs here: "xgboost": tune_xgboost, ...
+    if args.model not in tuners:
+        sys.exit(f"no tuner registered for '{args.model}'. Available: {', '.join(tuners)}")
+    tuners[args.model](args.task, ctx, cfg, quick=args.quick)
+
+
+def cmd_dimred(ctx, cfg, args):
+    from src.evaluation.dimred_experiments import run_dimred
+    tasks = ["classification", "regression"] if args.task == "all" else [args.task]
+    for task in tasks:
+        run_dimred(task, ctx, cfg, quick=args.quick, include_svm=args.include_svm)
+
+
 def cmd_cluster(ctx, cfg, args):
     if args.algorithm != "kmeans":
         sys.exit("Milestone 1 implements kmeans only; agglomerative / DBSCAN / GMM are planned for Milestone 2.")
@@ -99,10 +123,21 @@ def build_parser():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--config", default=None, help="path to an alternative config.yaml")
     sub = p.add_subparsers(dest="command", required=True)
-    sub.add_parser("verify"); sub.add_parser("analyze"); sub.add_parser("ablate"); sub.add_parser("seasonal"); sub.add_parser("milestone1"); sub.add_parser("report")
+    sub.add_parser("verify"); sub.add_parser("analyze"); sub.add_parser("ablate"); sub.add_parser("seasonal")
+    sub.add_parser("milestone1"); sub.add_parser("report")
     a = sub.add_parser("audit"); a.add_argument("--quick", action="store_true", help="skip the slower scans / experiments")
     t = sub.add_parser("train"); t.add_argument("--task", required=True, choices=["regression", "classification"])
     t.add_argument("--model", default="all")
+    tu = sub.add_parser("tune")
+    tu.add_argument("--task", required=True, choices=["regression", "classification"])
+    tu.add_argument("--model", default="svm")
+    tu.add_argument("--quick", action="store_true", help="3,000 rows, 3 settings: a smoke test of the whole tuning code path")
+    tu.add_argument("--compare", action="store_true", help="compare GridSearchCV, RandomizedSearchCV and Optuna at an equal budget")
+    tu.add_argument("--full", action="store_true", help="with --compare: refit each best setting on the FULL training set (slower)")
+    d = sub.add_parser("dimred")
+    d.add_argument("--task", default="all", choices=["all", "regression", "classification"])
+    d.add_argument("--quick", action="store_true", help="4,000 rows, 3 candidate k, one model: a smoke test")
+    d.add_argument("--include-svm", action="store_true", help="also compare the SVM (slow)")
     c = sub.add_parser("cluster"); c.add_argument("--algorithm", default="kmeans")
     return p
 
@@ -114,7 +149,8 @@ def main(argv=None):
     t0 = time.perf_counter()
     ctx = build_context(cfg)
     {"verify": cmd_verify, "analyze": cmd_analyze, "audit": cmd_audit, "train": cmd_train,
-     "cluster": cmd_cluster, "ablate": cmd_ablate, "seasonal": cmd_seasonal, "milestone1": cmd_milestone1, "report": cmd_report}[args.command](ctx, cfg, args)
+     "tune": cmd_tune, "dimred": cmd_dimred, "cluster": cmd_cluster, "ablate": cmd_ablate,
+     "seasonal": cmd_seasonal, "milestone1": cmd_milestone1, "report": cmd_report}[args.command](ctx, cfg, args)
     print(f"\n[done in {time.perf_counter() - t0:.0f}s]")
 
 
