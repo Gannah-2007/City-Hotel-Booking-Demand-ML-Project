@@ -46,3 +46,8 @@ experiment, which selected C=0.1 using training cross-validation.
 ![Training bookings projected onto the first two PCA components, colored by cancellation outcome](../outputs/figures/pca_2d_by_class_classification.png)
 
 ![Validation bookings projected onto the single LDA axis, grouped by cancellation outcome](../outputs/figures/lda_projection_classification.png)
+
+We evaluated 39 PCA components because this was the smallest number needed
+to retain at least 95% of the variance in the preprocessed training data.
+We also evaluated 100 components because this setting achieved the highest
+mean cross-validation ROC-AUC among the PCA component counts tested.
