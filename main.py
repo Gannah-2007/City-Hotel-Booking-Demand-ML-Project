@@ -86,8 +86,17 @@ def cmd_dimred(ctx, cfg, args):
 
 
 def cmd_cluster(ctx, cfg, args):
+    if args.algorithm == "gmm":
+        if args.tune:
+            from src.tuning.gmm_tuning import tune_gmm
+            tune_gmm(ctx, cfg)
+        else:
+            from src.clustering.gmm import run_gmm_baseline
+            run_gmm_baseline(ctx, cfg)
+        return
+
     if args.algorithm != "kmeans":
-        sys.exit("Milestone 1 implements kmeans only; agglomerative / DBSCAN / GMM are planned for Milestone 2.")
+                sys.exit("Choose either 'kmeans' or 'gmm'.")
     base, sweep, profile = run_kmeans(ctx, cfg)
     print(base.round(3).to_string(index=False)); print(sweep.round(3).to_string(index=False))
 
@@ -140,6 +149,7 @@ def build_parser():
     d.add_argument("--quick", action="store_true", help="4,000 rows, 3 candidate k, one model: a smoke test")
     d.add_argument("--include-svm", action="store_true", help="also compare the SVM (slow)")
     c = sub.add_parser("cluster"); c.add_argument("--algorithm", default="kmeans")
+    c.add_argument("--tune", action="store_true")
     return p
 
 
