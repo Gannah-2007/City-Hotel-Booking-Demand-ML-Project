@@ -70,8 +70,9 @@ def cmd_tune(ctx, cfg, args):
         from src.tuning.optimizer_comparison import compare_svm_optimisers
         compare_svm_optimisers(args.task, ctx, cfg, quick=args.quick, full=args.full)
         return
+    from src.tuning.logistic_regression_tuning import tune_logistic_regression
     from src.tuning.svm_tuning import tune_svm
-    tuners = {"svm": tune_svm}          # teammates register theirs here: "xgboost": tune_xgboost, ...
+    tuners = {"svm": tune_svm, "logistic_regression": tune_logistic_regression,}          # teammates register theirs here: "xgboost": tune_xgboost, ...
     if args.model not in tuners:
         sys.exit(f"no tuner registered for '{args.model}'. Available: {', '.join(tuners)}")
     tuners[args.model](args.task, ctx, cfg, quick=args.quick)
