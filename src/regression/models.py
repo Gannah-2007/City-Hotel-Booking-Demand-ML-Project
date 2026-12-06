@@ -2,13 +2,12 @@
 from sklearn.dummy import DummyRegressor
 from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.linear_model import LinearRegression
-from sklearn.tree import DecisionTreeRegressor
 
 # name -> (factory(seed), needs_scaling, description)
 CATALOG = {
     "dummy_mean": (lambda s: DummyRegressor(strategy="mean"), False, "reference: always predicts the training mean"),
     "linear_regression": (lambda s: LinearRegression(), True, "Linear Regression (baseline), scaled inputs"),
-    "decision_tree": (lambda s: DecisionTreeRegressor(random_state=s), False, "Decision Tree, library defaults (fully grown)"),
+    
     "hist_gradient_boosting": (
         lambda s: HistGradientBoostingRegressor(early_stopping=False, random_state=s),
         False,
@@ -24,3 +23,8 @@ CATALOG = {
 # SVR baseline (own module: src/regression/svm.py)
 from src.regression.svm import CATALOG as _SVR_CATALOG   # noqa: E402
 CATALOG.update(_SVR_CATALOG)
+
+
+# Decision Tree baseline (own module: src/regression/decision_tree.py)
+from src.regression.decision_tree import CATALOG as _DT_CATALOG  
+CATALOG.update(_DT_CATALOG)

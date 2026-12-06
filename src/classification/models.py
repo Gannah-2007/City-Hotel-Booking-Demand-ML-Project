@@ -3,7 +3,7 @@ from sklearn.dummy import DummyClassifier
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.naive_bayes import GaussianNB
-from sklearn.tree import DecisionTreeClassifier
+
 
 CATALOG = {
     "dummy_prior": (lambda s: DummyClassifier(strategy="prior"), False, "reference: always predicts the training base rate"),
@@ -13,7 +13,7 @@ CATALOG = {
         True,
         "Logistic Regression, defaults (C=1), scaled inputs",
     ),
-    "decision_tree": (lambda s: DecisionTreeClassifier(random_state=s), False, "Decision Tree, library defaults (fully grown)"),
+   
     "hist_gradient_boosting": (
         lambda s: HistGradientBoostingClassifier(early_stopping=False, random_state=s),
         False,
@@ -24,3 +24,8 @@ CATALOG = {
 # SVM baseline (own module: src/classification/svm.py)
 from src.classification.svm import CATALOG as _SVM_CATALOG   # noqa: E402
 CATALOG.update(_SVM_CATALOG)
+
+
+# Decision Tree baseline (own module: src/classification/decision_tree.py)
+from src.classification.decision_tree import CATALOG as _DT_CATALOG   # noqa: E402
+CATALOG.update(_DT_CATALOG)
