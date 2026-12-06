@@ -71,7 +71,15 @@ def cmd_tune(ctx, cfg, args):
         compare_svm_optimisers(args.task, ctx, cfg, quick=args.quick, full=args.full)
         return
     from src.tuning.svm_tuning import tune_svm
-    tuners = {"svm": tune_svm}          # teammates register theirs here: "xgboost": tune_xgboost, ...
+
+    from src.tuning.Dtree_tuning import tune_tree_classifier, tune_tree_regressor
+
+    def tune_decision_tree(task, ctx, cfg, quick=False):
+        fn = tune_tree_classifier if task == "classification" else tune_tree_regressor
+        return fn(ctx, cfg, quick=quick)
+
+    tuners = {"svm": tune_svm, "decision_tree": tune_decision_tree}   # teammates register theirs here: "xgboost": tune_xgboost, ..
+    
     if args.model not in tuners:
         sys.exit(f"no tuner registered for '{args.model}'. Available: {', '.join(tuners)}")
     tuners[args.model](args.task, ctx, cfg, quick=args.quick)
