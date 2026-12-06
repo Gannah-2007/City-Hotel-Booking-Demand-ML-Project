@@ -11,6 +11,7 @@ paths:
   artifacts: artifacts
   outputs: outputs
 
+
 data:
   expected_rows: 79330
   expected_columns: 31
@@ -194,6 +195,24 @@ tuning:
           C: [ 10, 100, 1000 ]
           gamma: [ 0.0003, 0.001, 0.003 ]
           epsilon: [ 0.05, 0.2 ]
+
+  tree:
+    n_trials: 40
+    classification:
+      scoring: roc_auc
+      max_depth: [3, 40]                  # int range
+      min_samples_leaf: [1, 300]          # int range, log scale
+      min_samples_split: [2, 100]         # int range, log scale
+      ccp_alpha: [0.000001, 0.01]         # float range, log scale
+      criterion: [gini, entropy, log_loss]
+      class_weight: [null, balanced]
+    regression:
+      scoring: neg_mean_absolute_error
+      max_depth: [3, 40]
+      min_samples_leaf: [1, 300]
+      min_samples_split: [2, 100]
+      ccp_alpha: [0.01, 50.0]             # ADR is in euros, so alpha must be much larger
+      criterion: [squared_error, friedman_mse]
 
 dimred:
       k_grid: [5, 10, 15, 20, 26, 35, 50, 75, 100]
