@@ -5,7 +5,7 @@ import numpy as np
 import optuna  # type: ignore[reportMissingImports]
 import pandas as pd
 from sklearn.base import clone
-from sklearn.metrics import get_scorer
+from sklearn.metrics import accuracy_score, f1_score, get_scorer, precision_score, recall_score
 
 from src.common import artifacts_dir, save_table
 from src.data.splitting import cv_splitter
@@ -28,6 +28,18 @@ def _prepare_folds(base, Xtr, ytr, cfg):
         B = pre.transform(Xtr.iloc[va]).astype(np.float32)
         folds.append((A, ytr.iloc[tr].to_numpy(), B, ytr.iloc[va].to_numpy()))
     return folds
+
+
+def _choose_threshold(tree_proto, params, folds):
+    """Cut-off that maximises accuracy on the out-of-fold CV predictions (TRAIN only; validation is never used to pick it)."""
+    ys, ps = [], []
+    for A, ya, B, yb in folds:
+        t = clone(tree_proto).set_params(**params).fit(A, ya)
+        ps.append(t.predict_proba(B)[:, 1])
+        ys.append(yb)
+    y, p = np.concatenate(ys), np.concatenate(ps)
+    grid = np.linspace(0.05, 0.95, 91)
+    return float(grid[int(np.argmax([accuracy_score(y, p >= g) for g in grid]))])
 
 
 def _tune(task, ctx, cfg, quick):
@@ -59,6 +71,10 @@ def _tune(task, ctx, cfg, quick):
         }
         if "class_weight" in scfg:                   # classification only
             params["class_weight"] = trial.suggest_categorical("class_weight", scfg["class_weight"])
+
+        if "max_features" in scfg:
+            params["max_features"] = trial.suggest_categorical("max_features", scfg["max_features"])
+
         tree = clone(tree_proto).set_params(**params)
         scores = []
         for i, (A, ya, B, yb) in enumerate(folds):
@@ -80,12 +96,20 @@ def _tune(task, ctx, cfg, quick):
     study = optuna.create_study(
         direction="maximize",
         sampler=optuna.samplers.TPESampler(seed=cfg["project"]["seed"]),
-        pruner=optuna.pruners.MedianPruner(n_startup_trials=5, n_warmup_steps=1))
+       # pruner=optuna.pruners.MedianPruner(n_startup_trials=5, n_warmup_steps=1))
+         pruner=optuna.pruners.NopPruner())
     study.optimize(objective, n_trials=n_trials, callbacks=[progress])
 
     best = clone(base).set_params(**{f"model__{k}": v for k, v in study.best_params.items()}).fit(Xtr, ytr)
+
     if task == "classification":
-        m = classification_metrics(yva, best.predict_proba(Xva)[:, 1])
+        pv = best.predict_proba(Xva)[:, 1]
+        m = classification_metrics(yva, pv)
+        thr = _choose_threshold(tree_proto, study.best_params, folds)
+        yhat = pv >= thr
+        m.update({"threshold": thr, "Accuracy_at_thr": accuracy_score(yva, yhat),
+                  "Precision_at_thr": precision_score(yva, yhat), "Recall_at_thr": recall_score(yva, yhat),
+                  "F1_at_thr": f1_score(yva, yhat)})
     else:
         m = regression_metrics(yva, best.predict(Xva))
 

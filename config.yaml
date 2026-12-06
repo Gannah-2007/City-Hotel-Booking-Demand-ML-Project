@@ -7,7 +7,7 @@ project:
   seed: 42
 
 paths:
-  raw_data: data/H2.csv
+  raw_data: D:/farida ASU/ASU/5th semester/A_files/Machine learning/project/H2.csv
   artifacts: artifacts
   outputs: outputs
 
@@ -197,7 +197,7 @@ tuning:
           epsilon: [ 0.05, 0.2 ]
 
   tree:
-    n_trials: 40
+    n_trials: 60
     classification:
       scoring: roc_auc
       max_depth: [3, 40]                  # int range
@@ -205,7 +205,8 @@ tuning:
       min_samples_split: [2, 100]         # int range, log scale
       ccp_alpha: [0.000001, 0.01]         # float range, log scale
       criterion: [gini, entropy, log_loss]
-      class_weight: [null, balanced]
+      class_weight: [balanced]
+      max_features: [null, sqrt, 0.5, 0.8]
     regression:
       scoring: neg_mean_absolute_error
       max_depth: [3, 40]
@@ -213,6 +214,7 @@ tuning:
       min_samples_split: [2, 100]
       ccp_alpha: [0.01, 50.0]             # ADR is in euros, so alpha must be much larger
       criterion: [squared_error, friedman_mse]
+      max_features: [null, sqrt, 0.5, 0.8]
 
 dimred:
       k_grid: [5, 10, 15, 20, 26, 35, 50, 75, 100]
