@@ -3,6 +3,7 @@ from sklearn.dummy import DummyRegressor
 from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.linear_model import LinearRegression
 from sklearn.tree import DecisionTreeRegressor
+from src.regression.xgboost_regressor import CATALOG as _XGBOOST_CATALOG
 
 # name -> (factory(seed), needs_scaling, description)
 CATALOG = {
@@ -15,6 +16,7 @@ CATALOG = {
         "Gradient-boosted trees (sklearn), defaults; internal early stopping off for a deterministic baseline",
     ),
 }
+CATALOG.update(_XGBOOST_CATALOG)
 
 # gamma: how far the influence of one training point reaches. High gamma = only very close points count (wiggly fit);
 #        low gamma = far points also count (smoother fit).

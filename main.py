@@ -29,6 +29,7 @@ from src.evaluation.runner import run_supervised
 from src.leakage.audit import run_audit
 from src.regression.models import CATALOG as REG
 
+
 pd.set_option("display.width", 220)
 pd.set_option("display.max_columns", 40)
 
@@ -64,6 +65,10 @@ def cmd_train(ctx, cfg, args):
 
 
 def cmd_tune(ctx, cfg, args):
+    if args.task == "regression" and args.model == "xgboost_regressor":
+        from src.tuning.xgboost_tuning import tune_xgboost
+        tune_xgboost(ctx, cfg)
+        return
     if args.compare:
         if args.model != "svm":
             sys.exit("--compare is implemented for the svm model only")
