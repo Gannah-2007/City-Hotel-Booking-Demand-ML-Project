@@ -22,14 +22,6 @@ favored different configurations.
 
 [Full tuning results](../outputs/tables/gmm_tuning_results.csv)
 
-## Visualization and interpretation
-
-![GMM booking segments projected onto two PCA components](../outputs/figures/gmm_clusters_pca.png)
-
-The GMM assigned clusters using all prepared features. For visualization,
-I projected a sample of bookings onto the first two principal components,
-which together explained 49.7% of the variance. The groups overlap in part
-of this view, while a subset of Cluster 1 extends farther along PC1.
 
 ### What distinguishes the two booking segments?
 
