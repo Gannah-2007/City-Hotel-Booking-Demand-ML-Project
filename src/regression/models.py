@@ -4,6 +4,7 @@ from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.linear_model import LinearRegression
 from sklearn.tree import DecisionTreeRegressor
 from src.regression.xgboost_regressor import CATALOG as _XGBOOST_CATALOG
+from catboost import CatBoostRegressor
 
 # name -> (factory(seed), needs_scaling, description)
 CATALOG = {
@@ -15,6 +16,8 @@ CATALOG = {
         False,
         "Gradient-boosted trees (sklearn), defaults; internal early stopping off for a deterministic baseline",
     ),
+"catboost":(lambda seed: CatBoostRegressor(iterations=500,depth=6,learning_rate=0.05,loss_function="RMSE",l2_leaf_reg=3,random_seed=seed,verbose=0,allow_writing_files=False), False, "CatBoost Regressor with native categorical feature support"),
+
 }
 CATALOG.update(_XGBOOST_CATALOG)
 

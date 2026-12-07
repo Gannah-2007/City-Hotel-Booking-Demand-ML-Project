@@ -1,0 +1,2 @@
+algorithm,threshold,branching_factor,requested_clusters,n_clusters,silhouette,davies_bouldin,calinski_harabasz
+BIRCH,0.5,50,8,8,0.20565705061955344,1.297370004550214,1930.476806342136
