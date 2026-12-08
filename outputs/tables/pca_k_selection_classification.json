@@ -1,0 +1,30 @@
+{
+  "task": "classification",
+  "probe_model": "logistic_regression",
+  "scoring": "roc_auc",
+  "folds": 4,
+  "rule": "variance",
+  "best_cv_k": 100,
+  "max_k_allowed_by_narrowest_fold": 101,
+  "variance_level": 0.95,
+  "candidates": [
+    5,
+    10,
+    15,
+    20,
+    26,
+    35,
+    50,
+    75,
+    100
+  ],
+  "rule_choice": 39,
+  "config_override": null,
+  "final_k": 39,
+  "variance_explained_at_final_k": 0.9519417723152539,
+  "reference_no_reduction": {
+    "cv_score": 0.72843,
+    "cv_std": 0.04923,
+    "val_score": 0.79758
+  }
+}

@@ -33,6 +33,7 @@ from src.tuning.birch_tuning import tune_birch
 from src.tuning.CatBoostRegressor_tuning import tune_catboost
 from src.tuning.XGBoostClassifier_tuning import tune_xgboost
 
+
 pd.set_option("display.width", 220)
 pd.set_option("display.max_columns", 40)
 
@@ -66,21 +67,34 @@ def cmd_train(ctx, cfg, args):
     cols = [c for c in res.columns if c.startswith("val_")] + ["model", "fit_time_s"]
     print(res[cols].round(3).to_string(index=False))
 
-
-
 def cmd_tune(ctx, cfg, args):
     if args.compare:
         if args.model != "svm":
             sys.exit("--compare is implemented for the svm model only")
 
         from src.tuning.optimizer_comparison import compare_svm_optimisers
-
-        compare_svm_optimisers(args.task, ctx, cfg,quick=args.quick,full=args.full)
+        compare_svm_optimisers(
+            args.task, ctx, cfg, quick=args.quick, full=args.full
+        )
         return
 
     if args.model == "svm":
         from src.tuning.svm_tuning import tune_svm
         tune_svm(args.task, ctx, cfg, quick=args.quick)
+
+    elif args.model == "logistic_regression":
+        if args.task != "classification":
+            sys.exit("Logistic Regression is only available for classification.")
+
+        from src.tuning.logistic_regression_tuning import tune_logistic_regression
+        tune_logistic_regression(args.task, ctx, cfg, quick=args.quick)
+
+    elif args.model == "xgboost_regressor":
+        if args.task != "regression":
+            sys.exit("xgboost_regressor is only available for regression.")
+
+        from src.tuning.xgboost_tuning import tune_xgboost as tune_xgboost_regressor
+        tune_xgboost_regressor(ctx, cfg)
 
     elif args.model == "catboost":
         if args.task != "regression":
@@ -92,15 +106,17 @@ def cmd_tune(ctx, cfg, args):
         num, cat = feature_lists(cfg, args.task)
         split = ctx.splits[args.task]
         target = cfg["tasks"][args.task]["target"]
-
         X_train = split.train[num + cat]
         y_train = split.train[target]
 
-        tune_catboost( X_train,y_train,cat,cv_splitter(cfg),cfg["project"]["seed"],quick=args.quick)
+        tune_catboost(
+            X_train, y_train, cat, cv_splitter(cfg),
+            cfg["project"]["seed"], quick=args.quick
+        )
 
     elif args.model == "xgboost":
         if args.task != "classification":
-            sys.exit("XGBoost is only available for classification.")
+            sys.exit("xgboost is only available for classification.")
 
         from src.data.splitting import cv_splitter
         from src.features.builders import feature_lists
@@ -109,17 +125,20 @@ def cmd_tune(ctx, cfg, args):
         num, cat = feature_lists(cfg, args.task)
         split = ctx.splits[args.task]
         target = cfg["tasks"][args.task]["target"]
-
         X_train = split.train[num + cat]
         y_train = split.train[target]
-
         pipeline = build_pipeline(args.task, "xgboost", cfg)
 
-        tune_xgboost( pipeline, X_train, y_train,cv_splitter(cfg),cfg["project"]["seed"],quick=args.quick)
+        tune_xgboost(
+            pipeline, X_train, y_train, cv_splitter(cfg),
+            cfg["project"]["seed"], quick=args.quick
+        )
 
     else:
-        sys.exit("Available tuners: svm, catboost, xgboost")
-
+        sys.exit(
+            "Available tuners: svm, logistic_regression, "
+            "xgboost_regressor, catboost, xgboost"
+        )
 
 
 def cmd_dimred(ctx, cfg, args):
@@ -130,6 +149,14 @@ def cmd_dimred(ctx, cfg, args):
 
 
 def cmd_cluster(ctx, cfg, args):
+    if args.algorithm == "gmm":
+        if args.tune:
+            from src.tuning.gmm_tuning import tune_gmm
+            tune_gmm(ctx, cfg)
+        else:
+            from src.clustering.gmm import run_gmm_baseline
+            run_gmm_baseline(ctx, cfg)
+        return
     if args.algorithm == "kmeans":
 
         base, sweep, profile = run_kmeans(ctx, cfg)
@@ -148,6 +175,7 @@ def cmd_cluster(ctx, cfg, args):
 
             print("\nBIRCH baseline results:")
             print(base.round(3).to_string(index=False))
+            
 
             print("\nCluster sizes:")
             print(cluster_sizes.to_string(index=False))
@@ -199,7 +227,8 @@ def build_parser():
     d.add_argument("--task", default="all", choices=["all", "regression", "classification"])
     d.add_argument("--quick", action="store_true", help="4,000 rows, 3 candidate k, one model: a smoke test")
     d.add_argument("--include-svm", action="store_true", help="also compare the SVM (slow)")
-    c = sub.add_parser("cluster"); c.add_argument("--algorithm", choices=["kmeans", "birch"],default="kmeans",)
+    c = sub.add_parser("cluster")
+    c.add_argument("--algorithm", choices=["kmeans", "birch", "gmm"], default="kmeans")
     c.add_argument("--tune", action="store_true")
     return p
 

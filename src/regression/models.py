@@ -3,6 +3,7 @@ from sklearn.dummy import DummyRegressor
 from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.linear_model import LinearRegression
 from sklearn.tree import DecisionTreeRegressor
+from src.regression.xgboost_regressor import CATALOG as _XGBOOST_CATALOG
 from catboost import CatBoostRegressor
 
 # name -> (factory(seed), needs_scaling, description)
@@ -18,6 +19,7 @@ CATALOG = {
 "catboost":(lambda seed: CatBoostRegressor(iterations=500,depth=6,learning_rate=0.05,loss_function="RMSE",l2_leaf_reg=3,random_seed=seed,verbose=0,allow_writing_files=False), False, "CatBoost Regressor with native categorical feature support"),
 
 }
+CATALOG.update(_XGBOOST_CATALOG)
 
 # gamma: how far the influence of one training point reaches. High gamma = only very close points count (wiggly fit);
 #        low gamma = far points also count (smoother fit).
