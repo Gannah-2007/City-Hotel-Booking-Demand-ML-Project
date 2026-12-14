@@ -136,10 +136,16 @@ def cmd_tune(ctx, cfg, args):
             cfg["project"]["seed"], quick=args.quick
         )
 
+    elif args.model == "decision_tree":
+        from src.tuning.Dtree_tuning import tune_tree_classifier, tune_tree_regressor
+
+        fn = tune_tree_classifier if args.task == "classification" else tune_tree_regressor
+        fn(ctx, cfg, quick=args.quick)
+
     else:
         sys.exit(
             "Available tuners: svm, logistic_regression, "
-            "xgboost_regressor, catboost, xgboost"
+            "xgboost_regressor, catboost, xgboost, decision_tree"
         )
 
 
