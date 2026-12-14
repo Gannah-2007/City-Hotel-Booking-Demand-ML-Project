@@ -8,7 +8,9 @@
   python main.py dimred --task all [--include-svm] [--quick]   # PCA / LDA experiments (with vs without, choice of k)
   python main.py tune --task classification --model svm   # tune a model (add --quick for a 10-second smoke test)
   python main.py tune --task regression --model svm --compare   # GridSearchCV vs RandomizedSearchCV vs Optuna, equal budget
+  python main.py tune --task classification --model decision_tree   # Optuna tuning of the decision tree (add --quick for a smoke test)
   python main.py cluster --algorithm kmeans
+  python main.py cluster --algorithm kmeans --tuned   # Optuna-tuned K-Means (internal criteria only)
   python main.py seasonal                            # per-month validation scores + seasonal baselines (season-robustness check)
   python main.py ablate                              # preprocessing / feature-engineering ablation (justifies the defaults)
   python main.py milestone1                          # everything above, in order
